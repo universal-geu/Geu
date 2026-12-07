@@ -16,6 +16,7 @@ import { useProducts } from "../components/products-provider";
 import { useCategories } from "../components/categories-provider";
 import CategoryComboBox from "./category-combobox";
 import MultiCategoryComboBox from "./multi-category-combobox";
+import ProductImportPanel from "./product-import-panel";
 import {
   cauchosCategorySubcategories,
   type Categoria,
@@ -2047,6 +2048,7 @@ export default function AdminPage() {
   const isVariantModeActive = canUseVariantMode && variantMode;
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [showProductImport, setShowProductImport] = useState(false);
   const [requestError, setRequestError] = useState("");
   const [toast, setToast] = useState<ToastState>(null);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
@@ -5181,12 +5183,40 @@ export default function AdminPage() {
                     Crear producto
                   </h2>
                 </div>
-                {saved && (
-                  <span className="rounded-full bg-[#16384f] px-4 py-2 text-sm font-semibold text-white">
-                    Guardado
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {saved && (
+                    <span className="rounded-full bg-[#16384f] px-4 py-2 text-sm font-semibold text-white">
+                      Guardado
+                    </span>
+                  )}
+                  {canEditTool("create") && (
+                    <button
+                      type="button"
+                      onClick={() => setShowProductImport(true)}
+                      className="inline-flex items-center gap-2 rounded-full border border-[var(--admin-accent)] px-4 py-2 text-sm font-semibold text-[var(--admin-accent)] transition-colors duration-200 hover:bg-[var(--admin-accent-soft)]"
+                    >
+                      <span aria-hidden>⬆</span>
+                      Cargar desde archivo
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {showProductImport && (
+                <ProductImportPanel
+                  divisionLabel={adminBrand.label}
+                  onClose={() => setShowProductImport(false)}
+                  onImported={(summary) => {
+                    void refreshProducts();
+                    if (summary.crear + summary.actualizar > 0) {
+                      setToast({
+                        tone: "success",
+                        message: `Carga masiva: ${summary.crear} productos creados y ${summary.actualizar} actualizados.`,
+                      });
+                    }
+                  }}
+                />
+              )}
 
                 {canUseVariantMode && (
                   <label className="mb-5 flex items-center gap-3 rounded-2xl border border-black/10 bg-[#fafaf9] px-4 py-3">

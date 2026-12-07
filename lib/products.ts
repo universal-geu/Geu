@@ -96,6 +96,8 @@ export type ProductMutationInput = {
   fichaTecnicaUrl?: string;
   especificacionesTecnicas?: ProductoEspecificacion[];
   variantes?: ProductoVariante[];
+  // Nota del movimiento de inventario que genera el cambio de stock.
+  notaInventario?: string;
 };
 
 const SELLABLE_DIVISIONS: DivisionName[] = ["Cauchos", "Import", "Plastic", "Energy"];
@@ -843,6 +845,54 @@ export const getProductBySlug = cache(async function getProductBySlug(
   }
 });
 
+type ProductRecordWithVariants = ProductRecord & {
+  variants: Array<{ label: string; sku: string; stock: number; price: number | null }>;
+};
+
+// The full edit payload of a stored product, exactly as the admin form would
+// send it back unchanged. updateProduct replaces every field, so partial
+// edits (like the file import) start from this and only overwrite what they
+// change. Reads the raw columns, not toStoreProduct's display fallbacks, so
+// no generated filler text gets saved.
+export function productRecordToMutationInput(product: ProductRecordWithVariants): ProductMutationInput {
+  const compatibility = product.compatibility || [];
+  return {
+    sku: product.sku || undefined,
+    oemReferencia: product.oemReference || undefined,
+    referenciasAlternas: normalizeTextList(product.alternativeReferences || []),
+    categoria: product.category,
+    subcategorias: extractSubcategories(compatibility),
+    categoriasMenores: extractMinorCategories(compatibility),
+    categoriasAdicionales: extractAdditionalCategories(compatibility),
+    categoriasPorDivision: extractDivisionCategories(compatibility),
+    nombre: product.name,
+    marca: product.brand,
+    division: product.division,
+    divisionesAdicionales: product.additionalDivisions || [],
+    precioValor: product.price,
+    precioAnteriorValor: product.previousPrice,
+    displayPriceOverride: product.displayPriceOverride || undefined,
+    displaySecondaryLabel: product.displaySecondaryLabel || undefined,
+    stock: product.stock,
+    stockMinimo: product.minimumStock,
+    imagen: product.image,
+    imagenesExtra: normalizeGalleryImages(product.galleryImages || []),
+    disponibilidad: normalizeDisponibilidad(product.availability),
+    descripcion: product.description || undefined,
+    aplicacion: product.application || undefined,
+    compatibilidad: normalizeTextList(compatibility).filter((value) => !isInternalMarker(value)),
+    garantia: product.warranty || undefined,
+    fichaTecnicaUrl: product.technicalSheetUrl || undefined,
+    especificacionesTecnicas: normalizeTechnicalSpecs(product.technicalSpecs),
+    variantes: product.variants.map((variant) => ({
+      medida: variant.label,
+      sku: variant.sku,
+      stock: variant.stock,
+      precioValor: variant.price ?? undefined,
+    })),
+  };
+}
+
 export async function createProduct(input: ProductMutationInput) {
   if (!prisma) {
     throw new Error("DATABASE_NOT_CONFIGURED");
@@ -942,7 +992,7 @@ export async function createProduct(input: ProductMutationInput) {
           type: "CREATED",
           quantity: stock,
           stockAfter: stock,
-          note: "Inventario inicial del producto",
+          note: input.notaInventario?.trim() || "Inventario inicial del producto",
         },
       },
       variants: hasVariants
@@ -1148,7 +1198,7 @@ export async function updateProduct(slug: string, input: ProductMutationInput) {
                     type: "ADJUSTMENT",
                     quantity: stockDelta,
                     stockAfter: stock,
-                    note: "Ajuste manual desde el panel admin",
+                    note: input.notaInventario?.trim() || "Ajuste manual desde el panel admin",
                   },
                 }
               : undefined,
