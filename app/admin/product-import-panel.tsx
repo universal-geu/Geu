@@ -38,6 +38,17 @@ type Filter = "todas" | RowResult["accion"];
 
 const CHUNK_SIZE = 80;
 
+// Debe coincidir con FIELD_ALIASES / DIVISION_SPEC_COLUMNS de lib/product-import.ts.
+const RECOGNIZED_COLUMNS: Array<[string, string]> = [
+  ["SKU", "SKU, Código, Cod, Código SKU, Referencia SKU"],
+  ["Nombre", "Nombre, Producto, Nombre del producto"],
+  ["Precio", "Precio, Precio de venta, Precio venta, Valor unitario"],
+  ["Stock", "Stock, Existencias, Unidades, Cantidad disponible"],
+  ["Categoría", "Categoría, Categoría principal"],
+  ["Otros datos", "Marca, Variante, Precio anterior, Stock mínimo, Disponibilidad, Subcategoría, Categoría menor, Ref. OEM, Referencias alternas, Descripción, Compatibilidad, Imagen (URL), Ficha técnica (URL)"],
+  ["Ficha técnica", "Material, Color, Medidas, Peso, Características, Voltaje, Potencia, Capacidad… y Otras especificaciones (Etiqueta: valor; Etiqueta: valor)"],
+];
+
 const ACTION_LABEL: Record<RowResult["accion"], string> = {
   crear: "Crear",
   actualizar: "Actualizar",
@@ -241,8 +252,31 @@ export default function ProductImportPanel({
                 <li>El <strong>SKU</strong> es la llave: si ya existe en {divisionLabel}, el producto se actualiza; si no, se crea.</li>
                 <li>Al actualizar, las celdas vacías no cambian nada. Solo se modifica lo que venga escrito.</li>
                 <li>Para crear un producto se necesitan: SKU, Nombre, Categoría y Precio.</li>
+                <li>
+                  <strong>Puedes usar la plantilla o tu propio Excel.</strong> La primera fila debe tener los nombres
+                  de las columnas, y una de ellas debe llamarse <strong>SKU</strong>.
+                </li>
+                <li>
+                  <strong>Formatos .xlsx o .csv, máximo 4 MB.</strong> Si tu archivo es .xls, guárdalo como .xlsx.
+                </li>
                 <li>Antes de guardar verás una vista previa con lo que va a pasar en cada fila.</li>
               </ul>
+              <details className="mt-3">
+                <summary className="cursor-pointer font-semibold text-[var(--admin-accent)]">
+                  Ver columnas que se reconocen
+                </summary>
+                <p className="mt-2 text-xs text-[#8b8d91]">
+                  No importan las mayúsculas, las tildes ni el orden. Las columnas que no se reconocen se ignoran.
+                </p>
+                <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+                  {RECOGNIZED_COLUMNS.map(([field, names]) => (
+                    <div key={field} className="contents">
+                      <dt className="font-semibold text-[#16384f]">{field}</dt>
+                      <dd className="mb-1 sm:mb-0">{names}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
