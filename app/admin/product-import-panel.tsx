@@ -285,13 +285,6 @@ export default function ProductImportPanel({
                 >
                   Descargar plantilla Excel
                 </button>
-                <button
-                  type="button"
-                  onClick={() => window.location.assign("/api/products/import?formato=csv")}
-                  className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-semibold text-[#4f545a] transition-colors hover:bg-slate-50"
-                >
-                  Plantilla CSV
-                </button>
               </div>
             </div>
 
